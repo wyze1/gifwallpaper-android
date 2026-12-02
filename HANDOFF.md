@@ -25,7 +25,7 @@ Both play GIFs, animated WebP and videos (MP4 etc.).
 - **Breathing:** slow zoom in/out. Depth 1–50%, length 1–30 s. Focus mode is Center, Point 1–4, or Cycle through points. The 4 focal points are stored as image fractions:
   - Phone: tap **Set N**, then tap the preview.
   - Windows: click on a still frame in Settings.
-- **Swirl / twirl warp:** depth −3…+3 turns, size, motion (back-and-forth period), center = picture center or a focal point.
+- **Swirl / twirl warp:** depth −3…+3 turns, size, motion (back-and-forth period), endless **spin** (turns/min, ±60; the inside spins as one piece and fades into the still picture at the edge), center = picture center or a focal point.
   - Phone: GL shader for videos, `drawBitmapMesh` for GIFs, AGSL preview on Android 13+.
   - Windows: a WebGL layer.
 - **Phone UI:** scrollable settings screen; every slider has **− / +** buttons (hold to repeat) and Reset.
