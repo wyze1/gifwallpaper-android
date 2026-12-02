@@ -23,12 +23,17 @@ object Swirl {
         val periodMs: Float,  // 0 = still, otherwise twists back and forth
         val cx: Float,
         val cy: Float,
+        val spinRpm: Float = 0f, // endless spin, turns per minute; negative = other direction
     ) {
-        val animated get() = on && periodMs > 0f && depth != 0f
+        val animated get() = on && ((periodMs > 0f && depth != 0f) || spinRpm != 0f)
     }
 
-    /** Twist angle at the center (radians), plus center and radius in image fractions. */
-    data class State(val angle: Float, val cx: Float, val cy: Float, val size: Float)
+    /**
+     * Twist angle at the center (radians), endless [spin] angle (radians), plus center and radius
+     * in image fractions. When spinning, the inside of the swirl turns as one piece and fades into
+     * the still picture at the edge, so it can spin forever without winding the picture up.
+     */
+    data class State(val angle: Float, val cx: Float, val cy: Float, val size: Float, val spin: Float = 0f)
 
     fun config(ctx: Context): Config {
         val p = Prefs.get(ctx)
@@ -41,13 +46,28 @@ object Swirl {
             center = center,
             periodMs = p.getFloat(Prefs.KEY_SWIRL_PERIOD, 0f).coerceIn(0f, 30f) * 1000f,
             cx = cx, cy = cy,
+            spinRpm = p.getFloat(Prefs.KEY_SWIRL_SPIN, 0f).coerceIn(-60f, 60f),
         )
     }
 
     fun at(cfg: Config, nowMs: Long): State? {
-        if (!cfg.on || cfg.depth == 0f) return null
+        if (!cfg.on || (cfg.depth == 0f && cfg.spinRpm == 0f)) return null
         val k = if (cfg.periodMs > 0f) sin(2 * PI * (nowMs / cfg.periodMs)).toFloat() else 1f
-        return State((cfg.depth * k * 2 * PI).toFloat(), cfg.cx, cfg.cy, cfg.size)
+        // turns so far, kept small (mod 1) so the angle stays precise however long it runs
+        val turns = if (cfg.spinRpm != 0f) ((nowMs / 60000.0 * cfg.spinRpm) % 1.0) else 0.0
+        return State((cfg.depth * k * 2 * PI).toFloat(), cfg.cx, cfg.cy, cfg.size, (turns * 2 * PI).toFloat())
+    }
+
+    /** How much of the spinning layer shows at image point (u, v): 1 inside, fading to 0 at the edge. */
+    fun spinWeight(s: State, aspect: Float, u: Float, v: Float): Float {
+        val dx = (u - s.cx) * aspect
+        val dy = v - s.cy
+        val radius = s.size * min(aspect, 1f) * 0.5f
+        if (radius <= 0f) return 0f
+        val t = 1f - sqrt(dx * dx + dy * dy) / radius
+        if (t <= 0f) return 0f
+        val x = (t / 0.25f).coerceIn(0f, 1f) // soft edge over the outer quarter of the swirl
+        return x * x * (3 - 2 * x)
     }
 
     /**
@@ -64,7 +84,7 @@ object Swirl {
             return
         }
         val t = 1f - r / radius
-        val a = s.angle * t * t
+        val a = s.angle * t * t + s.spin
         val c = cos(a)
         val sn = sin(a)
         out[0] = s.cx + (dx * c - dy * sn) / aspect

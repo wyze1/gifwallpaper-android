@@ -341,6 +341,7 @@ class GifWallpaperService : WallpaperService() {
         private val mesh = 48
         private val verts = FloatArray((mesh + 1) * (mesh + 1) * 2)
         private val warped = FloatArray(2)
+        private val meshColors = IntArray((mesh + 1) * (mesh + 1))
 
         private fun drawSwirled(canvas: Canvas, sw: Swirl.State) {
             val m = movie
@@ -391,7 +392,18 @@ class GifWallpaperService : WallpaperService() {
                 verts[i++] = left + warped[0] * w
                 verts[i++] = top + warped[1] * h
             }
-            canvas.drawBitmapMesh(bmp, mesh, mesh, verts, 0, null, 0, meshPaint)
+            if (sw.spin == 0f) {
+                canvas.drawBitmapMesh(bmp, mesh, mesh, verts, 0, null, 0, meshPaint)
+            } else {
+                // Spinning: still picture underneath, spinning swirl on top fading out at its edge.
+                canvas.drawBitmap(bmp, null, android.graphics.RectF(left, top, left + w, top + h), meshPaint)
+                var ci = 0
+                for (row in 0..mesh) for (col in 0..mesh) {
+                    val a = Swirl.spinWeight(sw, aspect, col.toFloat() / mesh, row.toFloat() / mesh)
+                    meshColors[ci++] = Color.argb((a * 255).roundToInt(), 255, 255, 255)
+                }
+                canvas.drawBitmapMesh(bmp, mesh, mesh, verts, 0, meshColors, 0, meshPaint)
+            }
         }
 
         private fun drawMovie(canvas: Canvas, m: Movie) {

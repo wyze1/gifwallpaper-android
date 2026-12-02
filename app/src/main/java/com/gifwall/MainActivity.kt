@@ -429,6 +429,16 @@ class MainActivity : Activity() {
             get = { Prefs.get(this).getFloat(Prefs.KEY_SWIRL_PERIOD, 0f) },
             save = { putFloat(Prefs.KEY_SWIRL_PERIOD, it) },
             label = { if (it == 0f) "Swirl motion: still" else "Swirl motion: twists back and forth every ${Fmt.num(it, 1)} s" })
+        addSlider("Spin", -60f, 60f, 0.5f, 0f, containerId = R.id.swirlSliders,
+            get = { Prefs.get(this).getFloat(Prefs.KEY_SWIRL_SPIN, 0f) },
+            save = { putFloat(Prefs.KEY_SWIRL_SPIN, it) },
+            label = {
+                when {
+                    it == 0f -> "Endless spin: off"
+                    it > 0f -> "Endless spin: ${Fmt.num(it, 1)} turns/min ⟲"
+                    else -> "Endless spin: ${Fmt.num(-it, 1)} turns/min ⟳"
+                }
+            })
 
         val spinner = findViewById<android.widget.Spinner>(R.id.swirlCenter)
         spinner.adapter = android.widget.ArrayAdapter(

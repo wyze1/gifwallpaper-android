@@ -49,6 +49,7 @@ internal sealed class Settings
     public double SwirlSize { get; set; } = 1;     // 1 = half the picture's shorter side
     public int SwirlCenter { get; set; }           // 0 picture center, 1-4 focal point
     public double SwirlPeriod { get; set; }        // 0 = still, else seconds per back-and-forth
+    public double SwirlSpin { get; set; }          // endless spin, turns per minute; negative = other way
 
     public static readonly string[] SwirlCenterNames =
         { "Center of picture", "Point 1", "Point 2", "Point 3", "Point 4" };
@@ -65,6 +66,7 @@ internal sealed class Settings
             cx = c == 0 ? 0.5 : pts[(c - 1) * 2],
             cy = c == 0 ? 0.5 : pts[(c - 1) * 2 + 1],
             period = Math.Clamp(SwirlPeriod, 0, 30),
+            spin = Math.Clamp(SwirlSpin, -60, 60),
         });
     }
 

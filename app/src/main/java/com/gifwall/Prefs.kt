@@ -39,6 +39,7 @@ object Prefs {
     const val KEY_SWIRL_SIZE = "swirl_size"
     const val KEY_SWIRL_CENTER = "swirl_center"
     const val KEY_SWIRL_PERIOD = "swirl_period"
+    const val KEY_SWIRL_SPIN = "swirl_spin"
     fun keyPointX(i: Int) = "point${i + 1}_x"
     fun keyPointY(i: Int) = "point${i + 1}_y"
 
@@ -48,7 +49,7 @@ object Prefs {
         KEY_HUE, KEY_BRIGHTNESS, KEY_SATURATION,
         KEY_BREATHE, KEY_BREATHE_DEPTH, KEY_BREATHE_PERIOD, KEY_BREATHE_MODE,
         KEY_CONTRAST, KEY_TINT_HUE, KEY_TINT_STRENGTH, KEY_INVERT, KEY_COLOR_CYCLE,
-        KEY_SWIRL, KEY_SWIRL_DEPTH, KEY_SWIRL_SIZE, KEY_SWIRL_CENTER, KEY_SWIRL_PERIOD,
+        KEY_SWIRL, KEY_SWIRL_DEPTH, KEY_SWIRL_SIZE, KEY_SWIRL_CENTER, KEY_SWIRL_PERIOD, KEY_SWIRL_SPIN,
     ) + (0 until 4).flatMap { listOf(keyPointX(it), keyPointY(it)) }
     const val ZOOM_MIN = 0.1f
     const val ZOOM_MAX = 10f

@@ -268,7 +268,7 @@ internal sealed class WallpaperForm : Form
 
   // ---- Swirl: a WebGL canvas drawn on top of the picture, twisting it around a point.
   // It has the same size rules, filters and transforms as the picture, so everything else still applies.
-  let swirl = { on: false, depth: 1, size: 1, cx: 0.5, cy: 0.5, period: 0 };
+  let swirl = { on: false, depth: 1, size: 1, cx: 0.5, cy: 0.5, period: 0, spin: 0 };
   try { const s = p.get('swirl'); if (s) swirl = JSON.parse(s); } catch (e) {}
   function setSwirl(s) { swirl = s; }
   let gl = null, glCanvas = null, glLoc = null;
@@ -281,20 +281,28 @@ internal sealed class WallpaperForm : Form
     const vs = `attribute vec2 aPos; varying vec2 vImg;
       void main() { gl_Position = vec4(aPos, 0.0, 1.0); vImg = vec2((aPos.x + 1.0) / 2.0, (1.0 - aPos.y) / 2.0); }`;
     const fs = `precision highp float;
-      uniform sampler2D t; uniform vec4 sw; uniform float aspect; varying vec2 vImg;
+      uniform sampler2D t; uniform vec4 sw; uniform float aspect; uniform float spin; varying vec2 vImg;
+      vec4 pic(vec2 img) {
+        if (img.x < 0.0 || img.x > 1.0 || img.y < 0.0 || img.y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);
+        return texture2D(t, img);
+      }
       void main() {
         vec2 img = vImg;
         vec2 d = (img - sw.xy) * vec2(aspect, 1.0);
         float r = length(d);
         if (sw.z > 0.0 && r < sw.z) {
           float k = 1.0 - r / sw.z;
-          float a = -sw.w * k * k;
+          float a = -(sw.w * k * k + spin);
           float c = cos(a), s = sin(a);
           d = vec2(d.x * c - d.y * s, d.x * s + d.y * c);
-          img = sw.xy + d / vec2(aspect, 1.0);
+          vec4 swirled = pic(sw.xy + d / vec2(aspect, 1.0));
+          // When spinning, fade the spinning part into the still picture near the edge,
+          // so it can spin forever without winding the picture up.
+          float w = spin != 0.0 ? smoothstep(0.0, 0.25, k) : 1.0;
+          gl_FragColor = w < 1.0 ? mix(pic(img), swirled, w) : swirled;
+        } else {
+          gl_FragColor = pic(img);
         }
-        if (img.x < 0.0 || img.x > 1.0 || img.y < 0.0 || img.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-        gl_FragColor = texture2D(t, img);
       }`;
     const prog = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -317,14 +325,15 @@ internal sealed class WallpaperForm : Form
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    glLoc = { sw: gl.getUniformLocation(prog, 'sw'), aspect: gl.getUniformLocation(prog, 'aspect') };
+    glLoc = { sw: gl.getUniformLocation(prog, 'sw'), aspect: gl.getUniformLocation(prog, 'aspect'),
+              spin: gl.getUniformLocation(prog, 'spin') };
     return true;
   }
   function swirlTick(now) {
     requestAnimationFrame(swirlTick);
     const sz = mediaSize();
     const ready = el && sz && (el.tagName !== 'VIDEO' || el.readyState >= 2) && (el.tagName !== 'IMG' || el.complete);
-    if (!swirl.on || swirl.depth === 0 || !ready) { if (glCanvas) glCanvas.style.display = 'none'; return; }
+    if (!swirl.on || (swirl.depth === 0 && !swirl.spin) || !ready) { if (glCanvas) glCanvas.style.display = 'none'; return; }
     if (paused) return;
     if (!gl && !initGL()) return;
     const k = Math.min(1, 2048 / Math.max(sz[0], sz[1]));
@@ -336,6 +345,9 @@ internal sealed class WallpaperForm : Form
     const motion = swirl.period > 0 ? Math.sin(2 * Math.PI * now / (swirl.period * 1000)) : 1;
     gl.uniform4f(glLoc.sw, swirl.cx, swirl.cy, swirl.size * Math.min(aspect, 1) * 0.5, swirl.depth * motion * 2 * Math.PI);
     gl.uniform1f(glLoc.aspect, aspect);
+    // endless spin: turns so far (mod 1 keeps the angle precise however long it runs)
+    const turns = swirl.spin ? (now / 60000 * swirl.spin) % 1 : 0;
+    gl.uniform1f(glLoc.spin, turns * 2 * Math.PI);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     glCanvas.style.display = 'block';
   }

@@ -202,6 +202,9 @@ internal sealed class SettingsForm : Form
         AddSlider(root, "Motion", 0, 30, 0, log: false, step: 0.1,
             get: () => _app.Current.SwirlPeriod, set: v => _app.UpdateSwirl(s => s.SwirlPeriod = v),
             fmt: v => v == 0 ? "still" : "every " + Num(v) + " s");
+        AddSlider(root, "Spin", -60, 60, 0, log: false, step: 0.5,
+            get: () => _app.Current.SwirlSpin, set: v => _app.UpdateSwirl(s => s.SwirlSpin = v),
+            fmt: v => v == 0 ? "off" : Num(Math.Abs(v)) + (v > 0 ? " /min ⟲" : " /min ⟳"));
         var swirlRow = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty, WrapContents = false };
         swirlRow.Controls.Add(new Label { Text = "Swirl center", AutoSize = true, Margin = new Padding(3, 7, 12, 3) });
         _swirlCenter.Items.AddRange(Settings.SwirlCenterNames);

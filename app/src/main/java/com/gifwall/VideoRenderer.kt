@@ -257,6 +257,7 @@ class VideoRenderer(private val output: Surface, private val file: File) {
                 sw?.cx ?: 0.5f, sw?.cy ?: 0.5f,
                 (sw?.size ?: 0f) * min(aspect, 1f) * 0.5f, sw?.angle ?: 0f,
             )
+            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uSpin"), sw?.spin ?: 0f)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texId)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -317,25 +318,33 @@ class VideoRenderer(private val output: Surface, private val file: File) {
             uniform vec3 uOff;
             uniform vec4 uSwirl;   // cx, cy (image fractions, y down), radius, angle
             uniform float uAspect; // image width / height
+            uniform float uSpin;   // endless spin angle (0 = not spinning)
             varying vec2 vLocal;
+
+            // Picture color at image fractions (y down); black outside the picture.
+            vec4 pic(vec2 img) {
+                if (img.x < 0.0 || img.x > 1.0 || img.y < 0.0 || img.y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);
+                return texture2D(sTex, (uTex * vec4(img.x, 1.0 - img.y, 0.0, 1.0)).xy);
+            }
+
             void main() {
                 // Image fractions with y pointing down (same as the rest of the app).
                 vec2 img = vec2(vLocal.x, 1.0 - vLocal.y);
+                vec4 col;
                 vec2 d = (img - uSwirl.xy) * vec2(uAspect, 1.0);
                 float r = length(d);
                 if (uSwirl.z > 0.0 && r < uSwirl.z) {
                     float t = 1.0 - r / uSwirl.z;
-                    float a = -uSwirl.w * t * t; // inverse of the forward twist
+                    float a = -(uSwirl.w * t * t + uSpin); // inverse of the forward twist (+ spin)
                     float c = cos(a), s = sin(a);
                     d = vec2(d.x * c - d.y * s, d.x * s + d.y * c);
-                    img = uSwirl.xy + d / vec2(uAspect, 1.0);
+                    vec4 swirled = pic(uSwirl.xy + d / vec2(uAspect, 1.0));
+                    // When spinning, fade the spinning part into the still picture near the edge.
+                    float w = uSpin != 0.0 ? smoothstep(0.0, 0.25, t) : 1.0;
+                    col = w < 1.0 ? mix(pic(img), swirled, w) : swirled;
+                } else {
+                    col = pic(img);
                 }
-                if (img.x < 0.0 || img.x > 1.0 || img.y < 0.0 || img.y > 1.0) {
-                    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-                    return;
-                }
-                vec2 tex = (uTex * vec4(img.x, 1.0 - img.y, 0.0, 1.0)).xy;
-                vec4 col = texture2D(sTex, tex);
                 gl_FragColor = vec4(clamp(uHue * col.rgb + uOff, 0.0, 1.0), col.a);
             }
         """
