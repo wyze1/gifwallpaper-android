@@ -4,7 +4,7 @@ Paste this into a new chat to pick up where we left off.
 
 ## What this is
 Two apps in the GitHub repo **wyze1/the_coing**, branch **`ccr-f912ad8e-ynokh4`**:
-- **Android** live wallpaper for a Galaxy S25+ (`app/`, Kotlin, version 2.4 / versionCode 15).
+- **Android** live wallpaper for a Galaxy S25+ (`app/`, Kotlin, version 2.5 / versionCode 16).
 - **Windows 11** tray app that plays the wallpaper behind the desktop icons (`windows/GifWallpaper/`, C# .NET 8 WinForms + WebView2).
 
 Both play GIFs, animated WebP and videos (MP4 etc.).
